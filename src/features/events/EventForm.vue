@@ -32,8 +32,8 @@ const visible = defineModel<boolean>('visible', { required: true })
 const auth = useAuthStore()
 const modeEdit = computed(() => props.event !== null)
 /**
- * Hanya admin yang memilih dan memindahkan PIC. Crew yang membuat event otomatis menjadi PIC
- * lewat data crew yang ditautkan ke akunnya.
+ * Hanya admin yang membuat event, memilih PIC, dan memindahkannya. Crew PIC hanya mengedit
+ * event yang ia pegang, jadi PIC terkunci baginya.
  */
 const picTerkunci = computed(() => !auth.isAdmin)
 const pesanGagal = ref('')
@@ -54,13 +54,11 @@ const pilihanPic = usePilihan({
   key: ['crews', 'pilihan', 'pic'],
   ambil: (search) => listPilihanCrew(search, true),
   aktif: () => visible.value && !picTerkunci.value,
-  // PIC yang sedang dipegang (atau diri sendiri saat crew membuat event) selalu ada di daftar.
+  // PIC yang sedang dipegang selalu ada di daftar.
   terpilih: () =>
     props.event
       ? { id: props.event.picCrewId, nama: props.event.namaPic, keahlian: null, punyaAkun: true }
-      : picTerkunci.value && auth.crewId
-        ? { id: auth.crewId, nama: auth.user?.nama ?? '', keahlian: null, punyaAkun: true }
-        : null,
+      : null,
 })
 
 /** Saat edit: status sekarang dan status berikutnya yang sah. Event baru selalu draft. */
@@ -76,7 +74,7 @@ function nilaiAwal(e: EventItem | null): EventFormValues {
   return {
     nama: e?.nama ?? '',
     clientId: e?.clientId ?? null,
-    picCrewId: e?.picCrewId ?? (picTerkunci.value ? auth.crewId : null),
+    picCrewId: e?.picCrewId ?? null,
     jenis: e?.jenis ?? '',
     tanggalMulai: e ? dayjs(e.tanggalMulai).toDate() : null,
     tanggalSelesai: e ? dayjs(e.tanggalSelesai ?? e.tanggalMulai).toDate() : null,
@@ -271,9 +269,6 @@ const kirim = handleSubmit(async (values) => {
           fluid
         />
         <small v-if="errors.picCrewId" class="galat">{{ errors.picCrewId }}</small>
-        <small v-else-if="picTerkunci && !modeEdit" class="bantuan"
-          >Event yang kamu buat otomatis kamu pegang.</small
-        >
         <small v-else-if="picTerkunci" class="bantuan"
           >Hanya admin yang bisa memindahkan event ke PIC lain.</small
         >

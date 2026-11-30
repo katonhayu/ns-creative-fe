@@ -60,10 +60,14 @@ function alasanTidakBisaHapus(e: EventRow) {
       judul="Data Event"
       placeholder-cari="Cari nama event, jenis, lokasi, atau client…"
       ikon-kosong="pi-calendar"
-      pesan-kosong="Belum ada event. Buat event pertama dari client yang sudah terdaftar."
+      :pesan-kosong="
+        auth.isAdmin
+          ? 'Belum ada event. Buat event pertama dari client yang sudah terdaftar.'
+          : 'Belum ada event. Event akan muncul setelah admin menjadikan Anda PIC atau menugaskan Anda.'
+      "
       :alasan-tidak-bisa-hapus="alasanTidakBisaHapus"
       :rute-detail="(e) => ({ name: 'event-detail', params: { id: e.id } })"
-      :tanpa-tambah="!auth.bolehBuatEvent"
+      :tanpa-tambah="!auth.isAdmin"
       :tanpa-hapus="!auth.isAdmin"
       :bisa-ubah="(e) => e.bolehKelola"
     >
